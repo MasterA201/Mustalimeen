@@ -83,10 +83,15 @@ button{font:inherit;color:inherit}
 [hidden]{display:none!important}
 .cal{margin-top:14px;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:var(--soft)}
 .cal b{display:block;font-size:1.05rem;color:var(--green)}.cal small{display:block;color:var(--muted);margin-bottom:10px}
+.cal .trow{display:flex;align-items:center;gap:10px;margin:10px 0 12px}
+.cal .trow label{font-size:.95rem;color:var(--muted);white-space:nowrap}
+.cal .trow select{flex:1;height:42px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-size:1.05rem;padding:0 12px;direction:ltr;text-align:center}
 #sw{touch-action:pan-y}
 .cbtn.p{width:100%;background:var(--sel);color:var(--selink);border-color:var(--sel);min-height:48px;font-size:1.05rem}
 .alt{display:flex;justify-content:center;gap:18px;margin-top:10px;font-size:.9rem}
 .alt a,.alt button{background:none;border:0;color:var(--green);text-decoration:underline;cursor:pointer;font:inherit;padding:4px}
+.cb{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cb .cbtn{background:var(--sel);color:var(--selink);border-color:var(--sel)}
 .cbtn{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:500;text-decoration:none;cursor:pointer;text-align:center}
 .ov{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:50}
 .ov.open{display:flex}
@@ -156,7 +161,33 @@ body.locked .lock{display:flex}body.locked .app{display:none}
       <div class="rowh"><h2 id="sub"></h2><button class="mini" id="share" type="button">مشاركة</button></div>
       <div id="out"></div>
       <button class="nx go" id="nx" hidden></button>
-      <div class="cal" id="cal" hidden><b id="calt"></b><small id="cald"></small><button class="cbtn p" id="add" type="button">إضافة إلى التقويم</button><div class="alt"><a id="gcal" target="_blank" rel="noopener">تقويم جوجل (ويب)</a><button id="ics" type="button">ملف ICS</button></div></div>
+      <div class="cal" id="cal" hidden>
+        <b id="calt"></b>
+        <small id="cald"></small>
+        <div class="trow">
+          <label for="calTime">وقت التذكير</label>
+          <select id="calTime">
+            <option value="08:00">08:00 ص</option>
+            <option value="09:00">09:00 ص</option>
+            <option value="10:00">10:00 ص</option>
+            <option value="11:00">11:00 ص</option>
+            <option value="12:00">12:00 م</option>
+            <option value="13:00">01:00 م</option>
+            <option value="14:00">02:00 م</option>
+            <option value="14:30" selected>02:30 م</option>
+            <option value="15:00">03:00 م</option>
+            <option value="16:00">04:00 م</option>
+            <option value="17:00">05:00 م</option>
+            <option value="18:00">06:00 م</option>
+            <option value="19:00">07:00 م</option>
+            <option value="20:00">08:00 م</option>
+          </select>
+        </div>
+        <div class="cb">
+          <a class="cbtn" id="calIos" href="#">آيفون · تقويم Apple</a>
+          <a class="cbtn" id="calAnd" href="#">أندرويد · تقويم Google</a>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -263,33 +294,67 @@ $("next").onclick=function(){sel+=DAY;render()};
 $("today").onclick=function(){sel=today;render()};
 $("q").oninput=search;
 var calMs=0;
-function isoD(ms){return new Date(ms).toISOString().slice(0,10)}
-function icsDT(ms,h,m){var d=new Date(ms);return d.getUTCFullYear()+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())+"T"+pad(h)+pad(m)+"00Z"}
-function calInfo(){var g=groupFor(calMs),l=names(g);return{title:"استلام – المجموعة "+g,desc:"المستلمون:\n"+l.map(function(n,i){return(i+1)+". "+n}).join("\n"),s:icsDT(calMs,11,30),e:icsDT(calMs,12,0)}}
-function calUpdate(){var b=$("cal");if(!calMs){b.hidden=true;return}
-  b.hidden=false;var i=calInfo();
-  $("calt").textContent=calMs===sel?"إضافة الاستلام إلى التقويم":"إضافة أقرب استلام إلى التقويم";
-  $("cald").textContent=F.wd.format(new Date(calMs))+" "+dmy(calMs)+" · الساعة 2:30 م";
-  $("gcal").href=webUrl(i)}
-function webUrl(i){return"https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(i.title)+"&dates="+i.s+"/"+i.e+"&details="+encodeURIComponent(i.desc)+"&ctz=Asia%2FRiyadh"}
-function intentUrl(i){var e=encodeURIComponent;return"intent:#Intent;action=android.intent.action.INSERT;type=vnd.android.cursor.item/event;S.title="+e(i.title)+";S.description="+e(i.desc)+";l.beginTime="+(calMs+41400000)+";l.endTime="+(calMs+43200000)+";B.allDay=false;end"}
 var UA=navigator.userAgent||"",AND=/Android/i.test(UA),IOS=/iPad|iPhone|iPod/.test(UA)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-function go(u,blank){var a=document.createElement("a");a.href=u;if(blank){a.target="_blank";a.rel="noopener"}document.body.appendChild(a);a.click();document.body.removeChild(a)}
-$("add").onclick=function(){if(!calMs)return;var i=calInfo();
-  if(AND){var moved=false,f=function(){moved=true};
-    window.addEventListener("blur",f);document.addEventListener("visibilitychange",f);
-    go(intentUrl(i));
-    setTimeout(function(){window.removeEventListener("blur",f);document.removeEventListener("visibilitychange",f);if(!moved)dl(makeICS(),"receipt-"+isoD(calMs)+".ics")},1800)}
-  else if(IOS)go("data:text/calendar;charset=utf-8,"+encodeURIComponent(makeICS()));
-  else go(webUrl(i),true)}
-function esc(s){return s.replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\n/g,"\\n")}
-function fold(s){var enc=new TextEncoder(),out=[],cur="",n=0;for(var ch of s){var b=enc.encode(ch).length;if(n+b>72){out.push(cur);cur=" ";n=1}cur+=ch;n+=b}out.push(cur);return out.join("\r\n")}
-function makeICS(){var i=calInfo(),st=new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d+/,"");
-  return["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Receipts//AR//","CALSCALE:GREGORIAN","METHOD:PUBLISH","BEGIN:VEVENT","UID:receipt-"+calMs+"@mustalimeen","DTSTAMP:"+st,"DTSTART:"+i.s,"DTEND:"+i.e,"SUMMARY:"+esc(i.title),"DESCRIPTION:"+esc(i.desc),"BEGIN:VALARM","TRIGGER:PT0S","ACTION:DISPLAY","DESCRIPTION:"+esc("تذكير بالاستلام"),"END:VALARM","END:VEVENT","END:VCALENDAR"].map(fold).join("\r\n")+"\r\n"}
-function dl(txt,name){var u=URL.createObjectURL(new Blob([txt],{type:"text/calendar;charset=utf-8"})),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(function(){URL.revokeObjectURL(u)},4000);toast("تم تنزيل ملف التقويم، افتحه ليُضاف للتقويم")}
-$("ics").onclick=function(){if(!calMs)return;var txt=makeICS(),name="receipt-"+isoD(calMs)+".ics",f=null;
-  try{f=new File([txt],name,{type:"text/calendar"})}catch(e){}
-  if(f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(function(e){if(!e||e.name!=="AbortError")dl(txt,name)})}else dl(txt,name)};
+var calBlobUrl=null;
+function pad2(n){return String(n).padStart(2,"0")}
+function buildIcs(ms,timeStr){
+  var g=groupFor(ms);
+  var parts=timeStr.split(":").map(Number);
+  var h=parts[0],m=parts[1]||0;
+  // Riyadh is UTC+3 → subtract 3 hours for UTC
+  var utcH=h-3;var utcD=0;
+  if(utcH<0){utcH+=24;utcD=-1}
+  var d=new Date(ms);
+  var y=d.getUTCFullYear(),mo=d.getUTCMonth()+1,da=d.getUTCDate()+utcD;
+  // handle month boundary simply via Date
+  var startUtc=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),h-3,m,0));
+  var endUtc=new Date(startUtc.getTime()+30*60*1000);
+  function fmt(dt){
+    return dt.getUTCFullYear()+pad2(dt.getUTCMonth()+1)+pad2(dt.getUTCDate())+"T"+pad2(dt.getUTCHours())+pad2(dt.getUTCMinutes())+"00Z"
+  }
+  var summary="استلام – المجموعة "+g;
+  var desc="موعد استلام المجموعة "+g+". افتح تطبيق متابعة الاستلامات لمعرفة المستلمين.";
+  var ics="BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Receipts//AR//\r\nCALSCALE:GREGORIAN\r\nMETHOD:PUBLISH\r\nBEGIN:VEVENT\r\nUID:receipts-group-"+g+"-"+fmt(startUtc)+"@mustalimeen\r\nDTSTAMP:"+fmt(new Date())+"\r\nDTSTART:"+fmt(startUtc)+"\r\nDTEND:"+fmt(endUtc)+"\r\nSUMMARY:"+summary+"\r\nDESCRIPTION:"+desc+"\r\nBEGIN:VALARM\r\nTRIGGER:PT0S\r\nACTION:DISPLAY\r\nDESCRIPTION:تذكير بالاستلام\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+  return ics;
+}
+function refreshCalLinks(){
+  if(!calMs)return;
+  var t=$("calTime").value||"14:30";
+  var ics=buildIcs(calMs,t);
+  if(calBlobUrl)URL.revokeObjectURL(calBlobUrl);
+  var blob=new Blob([ics],{type:"text/calendar;charset=utf-8"});
+  calBlobUrl=URL.createObjectURL(blob);
+  $("calIos").href=calBlobUrl;
+  $("calAnd").href=calBlobUrl;
+  $("calIos").setAttribute("download","استلام-مجموعة-"+groupFor(calMs)+".ics");
+  $("calAnd").setAttribute("download","استلام-مجموعة-"+groupFor(calMs)+".ics");
+}
+function calUpdate(){
+  var b=$("cal");
+  if(!calMs){b.hidden=true;return}
+  b.hidden=false;
+  var g=groupFor(calMs);
+  var t=$("calTime").value||"14:30";
+  var th=t.split(":")[0],tm=t.split(":")[1]||"00";
+  var h12=Number(th)%12||12;
+  var ampm=Number(th)<12?"ص":"م";
+  var timeLabel=pad2(h12)+":"+tm+" "+ampm;
+  $("calt").textContent=calMs===sel?"إضافة الاستلام إلى التقويم":"إضافة أقرب استلام إلى التقويم";
+  $("cald").textContent="المجموعة "+g+" · "+F.wd.format(new Date(calMs))+" "+dmy(calMs);
+  refreshCalLinks();
+}
+(function(){
+  var ct=$("calTime");
+  if(ct){
+    try{var saved=localStorage.getItem("cal_time");if(saved)ct.value=saved}catch(e){}
+    ct.addEventListener("change",function(){
+      try{localStorage.setItem("cal_time",ct.value)}catch(e){}
+      if(calMs){
+        calUpdate();
+      }
+    });
+  }
+})();
 var PINS=[];try{PINS=JSON.parse(localStorage.getItem("pins")||"[]")}catch(e){}
 function togglePin(n){var i=PINS.indexOf(n);if(i>-1)PINS.splice(i,1);else PINS.push(n);try{localStorage.setItem("pins",JSON.stringify(PINS))}catch(e){}renderPins()}
 function renderPins(){var e=$("pins");e.textContent="";e.style.marginBottom="26px";
