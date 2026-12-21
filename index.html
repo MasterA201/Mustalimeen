@@ -85,7 +85,7 @@ button{font:inherit;color:inherit}
 .cal b{display:block;font-size:1.05rem;color:var(--green)}.cal small{display:block;color:var(--muted);margin-bottom:10px}
 .cal .trow{display:flex;align-items:center;gap:10px;margin:10px 0 12px}
 .cal .trow label{font-size:.95rem;color:var(--muted);white-space:nowrap}
-.cal .trow select{flex:1;height:42px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-size:1.05rem;padding:0 12px;direction:ltr;text-align:center}
+.cal .trow input{flex:1;height:42px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-size:1.05rem;padding:0 12px;direction:ltr;text-align:center}
 #sw{touch-action:pan-y}
 .cbtn.p{width:100%;background:var(--sel);color:var(--selink);border-color:var(--sel);min-height:48px;font-size:1.05rem}
 .alt{display:flex;justify-content:center;gap:18px;margin-top:10px;font-size:.9rem}
@@ -166,26 +166,11 @@ body.locked .lock{display:flex}body.locked .app{display:none}
         <small id="cald"></small>
         <div class="trow">
           <label for="calTime">وقت التذكير</label>
-          <select id="calTime">
-            <option value="08:00">08:00 ص</option>
-            <option value="09:00">09:00 ص</option>
-            <option value="10:00">10:00 ص</option>
-            <option value="11:00">11:00 ص</option>
-            <option value="12:00">12:00 م</option>
-            <option value="13:00">01:00 م</option>
-            <option value="14:00">02:00 م</option>
-            <option value="14:30" selected>02:30 م</option>
-            <option value="15:00">03:00 م</option>
-            <option value="16:00">04:00 م</option>
-            <option value="17:00">05:00 م</option>
-            <option value="18:00">06:00 م</option>
-            <option value="19:00">07:00 م</option>
-            <option value="20:00">08:00 م</option>
-          </select>
+          <input type="time" id="calTime" value="14:30" step="60" required>
         </div>
         <div class="cb">
           <a class="cbtn" id="calIos" href="#">آيفون · تقويم Apple</a>
-          <a class="cbtn" id="calAnd" href="#">أندرويد · تقويم Google</a>
+          <a class="cbtn" id="calAnd" href="#" target="_blank" rel="noopener">أندرويد · تقويم Google</a>
         </div>
       </div>
     </div>
@@ -297,37 +282,30 @@ var calMs=0;
 var UA=navigator.userAgent||"",AND=/Android/i.test(UA),IOS=/iPad|iPhone|iPod/.test(UA)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 var calBlobUrl=null;
 function pad2(n){return String(n).padStart(2,"0")}
-function buildIcs(ms,timeStr){
-  var g=groupFor(ms);
-  var parts=timeStr.split(":").map(Number);
-  var h=parts[0],m=parts[1]||0;
-  // Riyadh is UTC+3 → subtract 3 hours for UTC
-  var utcH=h-3;var utcD=0;
-  if(utcH<0){utcH+=24;utcD=-1}
-  var d=new Date(ms);
-  var y=d.getUTCFullYear(),mo=d.getUTCMonth()+1,da=d.getUTCDate()+utcD;
-  // handle month boundary simply via Date
-  var startUtc=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),h-3,m,0));
-  var endUtc=new Date(startUtc.getTime()+30*60*1000);
-  function fmt(dt){
-    return dt.getUTCFullYear()+pad2(dt.getUTCMonth()+1)+pad2(dt.getUTCDate())+"T"+pad2(dt.getUTCHours())+pad2(dt.getUTCMinutes())+"00Z"
-  }
-  var summary="استلام – المجموعة "+g;
-  var desc="موعد استلام المجموعة "+g+". افتح تطبيق متابعة الاستلامات لمعرفة المستلمين.";
-  var ics="BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Receipts//AR//\r\nCALSCALE:GREGORIAN\r\nMETHOD:PUBLISH\r\nBEGIN:VEVENT\r\nUID:receipts-group-"+g+"-"+fmt(startUtc)+"@mustalimeen\r\nDTSTAMP:"+fmt(new Date())+"\r\nDTSTART:"+fmt(startUtc)+"\r\nDTEND:"+fmt(endUtc)+"\r\nSUMMARY:"+summary+"\r\nDESCRIPTION:"+desc+"\r\nBEGIN:VALARM\r\nTRIGGER:PT0S\r\nACTION:DISPLAY\r\nDESCRIPTION:تذكير بالاستلام\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
-  return ics;
+function calEvent(ms,timeStr){
+  var g=groupFor(ms),l=names(g),p=timeStr.split(":").map(Number),d=new Date(ms);
+  // Riyadh is UTC+3
+  var start=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),p[0]-3,p[1]||0));
+  function fmt(x){return x.toISOString().replace(/[-:]/g,"").slice(0,15)+"Z"}
+  return{g:g,fmt:fmt,start:fmt(start),end:fmt(new Date(start.getTime()+18e5)),
+    title:"استلام – المجموعة "+g+(l.length?": "+l.join("، "):""),
+    desc:"المستلمون:\n"+(l.length?l.map(function(n,i){return(i+1)+". "+n}).join("\n"):"لا يوجد مستلمين")}
+}
+function icsText(t){return t.replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\n/g,"\\n")}
+function buildIcs(e){
+  return["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Receipts//AR//","CALSCALE:GREGORIAN","METHOD:PUBLISH","BEGIN:VEVENT",
+    "UID:receipts-group-"+e.g+"-"+e.start+"@mustalimeen","DTSTAMP:"+e.fmt(new Date()),"DTSTART:"+e.start,"DTEND:"+e.end,
+    "SUMMARY:"+icsText(e.title),"DESCRIPTION:"+icsText(e.desc),"BEGIN:VALARM","TRIGGER:PT0S","ACTION:DISPLAY",
+    "DESCRIPTION:"+icsText(e.title),"END:VALARM","END:VEVENT","END:VCALENDAR",""].join("\r\n")
 }
 function refreshCalLinks(){
   if(!calMs)return;
-  var t=$("calTime").value||"14:30";
-  var ics=buildIcs(calMs,t);
+  var e=calEvent(calMs,$("calTime").value||"14:30");
   if(calBlobUrl)URL.revokeObjectURL(calBlobUrl);
-  var blob=new Blob([ics],{type:"text/calendar;charset=utf-8"});
-  calBlobUrl=URL.createObjectURL(blob);
+  calBlobUrl=URL.createObjectURL(new Blob([buildIcs(e)],{type:"text/calendar;charset=utf-8"}));
   $("calIos").href=calBlobUrl;
-  $("calAnd").href=calBlobUrl;
-  $("calIos").setAttribute("download","استلام-مجموعة-"+groupFor(calMs)+".ics");
-  $("calAnd").setAttribute("download","استلام-مجموعة-"+groupFor(calMs)+".ics");
+  $("calIos").setAttribute("download","استلام-مجموعة-"+e.g+".ics");
+  $("calAnd").href="https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(e.title)+"&dates="+e.start+"/"+e.end+"&details="+encodeURIComponent(e.desc)+"&ctz=Asia/Riyadh";
 }
 function calUpdate(){
   var b=$("cal");
