@@ -288,7 +288,7 @@ function calEvent(ms,timeStr){
   var start=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),p[0]-3,p[1]||0));
   function fmt(x){return x.toISOString().replace(/[-:]/g,"").slice(0,15)+"Z"}
   return{g:g,fmt:fmt,start:fmt(start),end:fmt(new Date(start.getTime()+18e5)),
-    title:"استلام – المجموعة "+g+(l.length?": "+l.join("، "):""),
+    title:"استلام المجموعة "+g,
     desc:"المستلمون:\n"+(l.length?l.map(function(n,i){return(i+1)+". "+n}).join("\n"):"لا يوجد مستلمين")}
 }
 function icsText(t){return t.replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\n/g,"\\n")}
