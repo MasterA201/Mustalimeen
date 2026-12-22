@@ -255,8 +255,8 @@ function render(){
   $("range").innerHTML="<span>"+dmy(start)+"</span><span>–</span><span>"+dmy(start+(CYCLE-1)*DAY)+"</span>";
   var gr=$("grid");gr.textContent="";
   for(var j=1;j<=CYCLE;j++){var m=start+(j-1)*DAY,c=names(j).length,bt=document.createElement("button");
-    bt.type="button";bt.dataset.ms=m;
-    bt.className="cell go"+(j===g?" on":c?"":" z")+(m===today?" td":"");
+    bt.type="button";bt.dataset.g=j;
+    bt.className="cell"+(j===g?" on":c?"":" z")+(m===today?" td":"");
     bt.innerHTML="<b>"+j+"</b><small>"+(c||"—")+"</small>";gr.appendChild(bt)}
 }
 function norm(s){return s.replace(/[\u064B-\u065F\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/\s+/g," ").trim()}
@@ -278,6 +278,24 @@ $("prev").onclick=function(){sel-=DAY;render()};
 $("next").onclick=function(){sel+=DAY;render()};
 $("today").onclick=function(){sel=today;render()};
 $("q").oninput=search;
+(function(){
+  var o=document.createElement("div");o.className="ov";
+  o.innerHTML='<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pt" style="height:auto;padding:18px 16px calc(22px + env(safe-area-inset-bottom,0px));gap:10px"><h2 id="pt"></h2><button type="button" class="cbtn go" id="pn"></button><button type="button" class="cbtn go" id="pp"></button><button type="button" class="cbtn" id="px">إلغاء</button></div>';
+  document.body.appendChild(o);
+  function close(){o.classList.remove("open");document.body.style.overflow=""}
+  function fill(b,label,ms){b.dataset.ms=ms;b.textContent=label+": "+F.wd.format(new Date(ms))+" "+dmy(ms)}
+  $("grid").addEventListener("click",function(e){
+    var c=e.target.closest(".cell");if(!c)return;
+    var j=Number(c.dataset.g),next=today+((((j-groupFor(today))%CYCLE)+CYCLE)%CYCLE)*DAY;
+    var prev=next-CYCLE*DAY;
+    $("pt").textContent="المجموعة "+j;
+    fill($("pn"),next===today?"استلام اليوم":"الاستلام القادم",next);
+    fill($("pp"),"الاستلام السابق",prev);
+    o.classList.add("open");document.body.style.overflow="hidden";
+  });
+  o.addEventListener("click",function(e){if(e.target===o||e.target.closest("button"))close()});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")close()});
+})();
 var calMs=0;
 var UA=navigator.userAgent||"",AND=/Android/i.test(UA),IOS=/iPad|iPhone|iPod/.test(UA)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 var calBlobUrl=null;
